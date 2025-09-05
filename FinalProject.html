@@ -1,0 +1,1722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Intelligent Excuse Generator</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: linear-gradient(135deg, #1e1e1e 0%, #2a2a2a 100%);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+            border: 1px solid #333;
+            overflow: hidden;
+            animation: slideIn 0.8s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(102, 126, 234, 0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .loading-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .loading-spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid rgba(255,255,255,0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            background: #10b981;
+            color: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+        
+        .notification.error {
+            background: #ef4444;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #2a2a2a 0%, #1a1a1a 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            border-bottom: 1px solid #333;
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #ffffff 0%, #e0e0e0 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: textGlow 2s ease-in-out infinite alternate;
+        }
+        
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.8;
+            color: #aaa;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            padding: 30px;
+        }
+        
+        .input-section {
+            background: linear-gradient(135deg, #2a2a2a 0%, #1e1e1e 100%);
+            padding: 25px;
+            border-radius: 15px;
+            border: 2px solid #444;
+        }
+        
+        .output-section {
+            background: linear-gradient(135deg, #2a2a2a 0%, #1e1e1e 100%);
+            padding: 25px;
+            border-radius: 15px;
+            border: 2px solid #444;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #fff;
+        }
+        
+        select, input, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #555;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            background: #1a1a1a;
+            color: #fff;
+        }
+        
+        select:focus, input:focus, textarea:focus {
+            outline: none;
+            border-color: #c23333;
+            box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
+            transform: translateY(-1px);
+        }
+        
+        select:hover, input:hover, textarea:hover {
+            border-color: #727171;
+        }
+        
+        .form-group {
+            position: relative;
+            margin-bottom: 20px;
+        }
+        
+        .form-group.has-icon input {
+            padding-left: 45px;
+        }
+        
+        .form-icon {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #aaa;
+            font-size: 16px;
+        }
+        
+        .input-counter {
+            position: absolute;
+            right: 10px;
+            bottom: -20px;
+            font-size: 12px;
+            color: #888;
+        }
+        
+        .urgency-slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: #444;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        .urgency-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #666;
+            cursor: pointer;
+        }
+        
+        .urgency-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 5px;
+            font-size: 12px;
+            color: #aaa;
+        }
+        
+        .generate-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .generate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+        }
+        
+        .generate-btn:active {
+            transform: translateY(0);
+        }
+        
+        .generate-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .generate-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+        
+        .generate-btn:hover::before {
+            left: 100%;
+        }
+        
+        .excuse-output {
+            background: linear-gradient(135deg, #1a1a1a 0%, #2a2a2a 100%);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 4px solid #666;
+            border: 1px solid #444;
+        }
+        
+        .excuse-text {
+            font-size: 16px;
+            line-height: 1.6;
+            color: #fff;
+            margin-bottom: 15px;
+            min-height: 60px;
+            border-right: 2px solid #666;
+            animation: blink 1s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 50% { border-color: #666; }
+            51%, 100% { border-color: transparent; }
+        }
+        
+        .typing-indicator {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #666;
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .proof-section {
+            margin-top: 20px;
+        }
+        
+        .proof-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .proof-tab {
+            padding: 8px 16px;
+            background: #444;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            color: #fff;
+            transition: background 0.3s;
+        }
+        
+        .proof-tab.active {
+            background: #666;
+            color: white;
+        }
+        
+        .proof-content {
+            background: #1a1a1a;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #444;
+            min-height: 150px;
+            color: #fff;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .action-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        
+        .primary-btn {
+            background: #666;
+            color: white;
+        }
+        
+        .secondary-btn {
+            background: #444;
+            color: #fff;
+        }
+        
+        .action-btn:hover {
+            transform: translateY(-1px);
+        }
+        
+        .emergency-section {
+            background: #fff5f5;
+            border: 2px solid #fed7d7;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        
+        .emergency-title {
+            color: #e53e3e;
+            font-weight: 600;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .speech-controls {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-top: 15px;
+            padding: 15px;
+            background: #2a2a2a;
+            border-radius: 8px;
+            border: 1px solid #444;
+        }
+        
+        .voice-select {
+            flex: 1;
+        }
+        
+        .play-btn {
+            background: #10b981;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .suggestions-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: #1a1a1a;
+            border: 2px solid #555;
+            border-top: none;
+            border-radius: 0 0 8px 8px;
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 1000;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+            animation: slideDown 0.2s ease;
+        }
+        
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .suggestion-item {
+            padding: 12px 15px;
+            cursor: pointer;
+            border-bottom: 1px solid #333;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #fff;
+        }
+        
+        .suggestion-item:hover {
+            background: #2a2a2a;
+            padding-left: 20px;
+        }
+        
+        .suggestion-item:last-child {
+            border-bottom: none;
+        }
+        
+        .suggestion-item::before {
+            content: '💡';
+            font-size: 14px;
+        }
+        
+        .form-group {
+            position: relative;
+        }
+        
+        .credibility-meter {
+            background: linear-gradient(135deg, #f8f9ff 0%, #e8f2ff 100%);
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 20px;
+            border: 2px solid #e1e8ff;
+            box-shadow: 0 4px 12px rgba(79, 172, 254, 0.1);
+        }
+        
+        .credibility-bar {
+            width: 100%;
+            height: 12px;
+            background: #e1e8ff;
+            border-radius: 6px;
+            overflow: hidden;
+            margin: 12px 0;
+            position: relative;
+        }
+        
+        .credibility-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ef4444, #f59e0b, #10b981);
+            transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+        }
+        
+        .credibility-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+        
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        
+        .credibility-tips {
+            margin-top: 10px;
+            font-size: 12px;
+            color: #6b7280;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .real-time-preview {
+            background: #f0f7ff;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            border: 2px dashed #4facfe;
+            min-height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #666;
+            font-style: italic;
+        }
+        
+        /* Welcome Popup Styles */
+        .welcome-popup {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            animation: fadeIn 1s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .welcome-content {
+            background: linear-gradient(135deg, #1e1e1e 0%, #2a2a2a 100%);
+            border-radius: 20px;
+            padding: 60px 50px;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.5);
+            border: 1px solid #333;
+            position: relative;
+            animation: slideInUp 0.8s ease-out 0.3s both;
+        }
+        
+        @keyframes slideInUp {
+            from { 
+                opacity: 0; 
+                transform: translateY(50px) scale(0.9); 
+            }
+            to { 
+                opacity: 1; 
+                transform: translateY(0) scale(1); 
+            }
+        }
+        
+        .creator-name {
+            position: absolute;
+            bottom: 15px;
+            right: 20px;
+            color: #666;
+            font-size: 11px;
+            font-weight: 400;
+            opacity: 0.8;
+        }
+        
+        .welcome-title {
+            font-size: 3rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #ffffff 0%, #e0e0e0 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 20px;
+            animation: textGlow 2s ease-in-out infinite alternate;
+        }
+        
+        @keyframes textGlow {
+            from { filter: brightness(1); }
+            to { filter: brightness(1.2); }
+        }
+        
+        .welcome-subtitle {
+            font-size: 1.1rem;
+            color: #aaa;
+            margin-bottom: 50px;
+            font-weight: 400;
+        }
+        
+        .start-button {
+            background: linear-gradient(135deg, #333 0%, #555 100%);
+            color: white;
+            border: 2px solid #666;
+            padding: 18px 40px;
+            border-radius: 50px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+            position: relative;
+            overflow: hidden;
+            animation: bounceInUp 0.8s ease-out 1s both;
+        }
+        
+        @keyframes bounceInUp {
+            0% { 
+                opacity: 0; 
+                transform: translateY(50px) scale(0.8); 
+            }
+            60% { 
+                opacity: 1; 
+                transform: translateY(-10px) scale(1.05); 
+            }
+            100% { 
+                opacity: 1; 
+                transform: translateY(0) scale(1); 
+            }
+        }
+        
+        .start-button:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            border-color: #888;
+            background: linear-gradient(135deg, #444 0%, #666 100%);
+        }
+        
+        .start-button:active {
+            transform: translateY(-1px) scale(1.02);
+        }
+        
+        .start-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+            transition: left 0.6s;
+        }
+        
+        .start-button:hover::before {
+            left: 100%;
+        }
+        
+        /* Popup exit animation */
+        .welcome-popup.exit {
+            animation: fadeOut 0.5s ease-in both;
+        }
+        
+        .welcome-popup.exit .welcome-content {
+            animation: slideOutDown 0.5s ease-in both;
+        }
+        
+        @keyframes fadeOut {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+        
+        @keyframes slideOutDown {
+            from { 
+                opacity: 1; 
+                transform: translateY(0) scale(1); 
+            }
+            to { 
+                opacity: 0; 
+                transform: translateY(50px) scale(0.9); 
+            }
+        }
+        
+        /* Main container entrance animation */
+        .container.enter {
+            animation: slideInFromBottom 0.8s ease-out both;
+        }
+        
+        @keyframes slideInFromBottom {
+            from { 
+                opacity: 0; 
+                transform: translateY(100px); 
+            }
+            to { 
+                opacity: 1; 
+                transform: translateY(0); 
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .welcome-content {
+                padding: 40px 25px;
+                margin: 20px;
+            }
+            
+            .welcome-title {
+                font-size: 2.2rem;
+            }
+            
+            .welcome-features {
+                grid-template-columns: 1fr;
+            }
+            
+            .creator-name {
+                position: static;
+                display: inline-block;
+                margin-bottom: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div style="text-align: center; color: white;">
+            <div class="loading-spinner"></div>
+            <p style="margin-top: 20px; font-size: 18px;">Generating your excuse...</p>
+        </div>
+    </div>
+
+    <!-- Notification -->
+    <div class="notification" id="notification"></div>
+
+    <!-- Welcome Popup -->
+    <div class="welcome-popup" id="welcomePopup">
+        <div class="welcome-content">
+            <h1 class="welcome-title">Intelligent Excuse Generator</h1>
+            <p class="welcome-subtitle">AI-Powered Context-Aware Excuse Generation</p>
+            
+            <button class="start-button" onclick="startApplication()">
+                Start
+            </button>
+            
+            <div class="creator-name">made by Divyanshu</div>
+        </div>
+    </div>
+
+    <div class="container" id="mainContainer" style="display: none;">
+        <div class="header">
+            <h1><i class="fas fa-robot"></i> Intelligent Excuse Generator</h1>
+            <p>AI-powered context-aware excuses with supportive proof generation</p>
+            <div style="margin-top: 15px; display: flex; justify-content: center; gap: 20px; font-size: 14px; opacity: 0.9;">
+                <span><i class="fas fa-check-circle"></i> Smart AI</span>
+                <span><i class="fas fa-shield-alt"></i> Secure</span>
+                <span><i class="fas fa-clock"></i> Instant</span>
+                <span><i class="fas fa-mobile-alt"></i> Mobile Ready</span>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <div class="input-section">
+                <h3 style="margin-bottom: 20px; color: #333;">Configure Your Excuse</h3>
+                
+                <div class="form-group">
+                    <label for="context"><i class="fas fa-sitemap"></i> Context/Scenario</label>
+                    <select id="context" onchange="updateSituationSuggestions()">
+                        <option value="work">🏢 Work/Professional</option>
+                        <option value="school">🎓 School/Academic</option>
+                        <option value="social">🎉 Social Event</option>
+                        <option value="family">👨‍👩‍👧‍👦 Family Obligation</option>
+                        <option value="medical">🏥 Medical/Health</option>
+                        <option value="travel">✈️ Travel/Transportation</option>
+                        <option value="personal">🏠 Personal Emergency</option>
+                        <option value="tech">💻 Technical Issues</option>
+                    </select>
+                </div>
+                
+                <div class="form-group has-icon">
+                    <label for="situation"><i class="fas fa-exclamation-triangle"></i> Specific Situation</label>
+                    <i class="form-icon fas fa-search"></i>
+                    <input type="text" id="situation" placeholder="Start typing for smart suggestions..." oninput="showSuggestions(); updateCharCount(this, 'situationCount')" autocomplete="off" maxlength="100">
+                    <div class="input-counter"><span id="situationCount">0</span>/100</div>
+                    <div id="suggestions" class="suggestions-dropdown" style="display: none;"></div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="urgency"><i class="fas fa-tachometer-alt"></i> Urgency Level <span id="urgencyValue" style="color: #4facfe; font-weight: bold;">(5)</span></label>
+                    <input type="range" id="urgency" class="urgency-slider" min="1" max="10" value="5" oninput="updateUrgencyDisplay(this.value)">
+                    <div class="urgency-labels">
+                        <span>😌 Low</span>
+                        <span>⚠️ Medium</span>
+                        <span>🚨 High</span>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="tone"><i class="fas fa-comment-dots"></i> Communication Tone</label>
+                    <select id="tone" onchange="updateCredibilityScore()">
+                        <option value="professional">💼 Professional</option>
+                        <option value="casual">😊 Casual & Friendly</option>
+                        <option value="apologetic">🙏 Apologetic</option>
+                        <option value="urgent">⚡ Urgent</option>
+                        <option value="emotional">💔 Emotional</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="details"><i class="fas fa-info-circle"></i> Additional Details (Optional)</label>
+                    <textarea id="details" rows="3" placeholder="Add specific context, names, dates, or other details to make your excuse more believable..." oninput="updateCharCount(this, 'detailsCount'); updateCredibilityScore(); updatePreview()" maxlength="300"></textarea>
+                    <div class="input-counter"><span id="detailsCount">0</span>/300</div>
+                </div>
+                
+                <div class="credibility-meter">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <span style="font-weight: 600; display: flex; align-items: center; gap: 8px;">
+                            <i class="fas fa-chart-line"></i> Credibility Score
+                        </span>
+                        <span id="credibilityScore" style="font-weight: 700; color: #4facfe; font-size: 18px;">0%</span>
+                    </div>
+                    <div class="credibility-bar">
+                        <div id="credibilityFill" class="credibility-fill" style="width: 0%;"></div>
+                    </div>
+                    <div class="credibility-tips">
+                        <i class="fas fa-lightbulb"></i>
+                        <span id="credibilityTip">Add more details to increase believability</span>
+                    </div>
+                </div>
+                
+                <div class="real-time-preview" id="previewArea">
+                    📝 Your excuse will appear here as you type...
+                </div>
+                
+                <button class="generate-btn" onclick="generateExcuse()" id="generateButton">
+                    <i class="fas fa-magic"></i> Generate Intelligent Excuse
+                </button>
+            </div>
+            
+            <div class="output-section">
+                <h3 style="margin-bottom: 20px; color: #333;">Generated Excuse & Proof</h3>
+                
+                <div id="excuseOutput" class="excuse-output" style="display: none;">
+                    <div class="excuse-text" id="excuseText"></div>
+                    
+                    <div class="speech-controls">
+                        <select class="voice-select" id="voiceSelect">
+                            <option value="male">Male Voice</option>
+                            <option value="female">Female Voice</option>
+                            <option value="professional">Professional Voice</option>
+                        </select>
+                        <button class="play-btn" onclick="playExcuse()">
+                            🔊 Play Audio
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="proof-section" id="proofSection" style="display: none;">
+                    <h4 style="margin-bottom: 15px; color: #333;">Supportive Proof</h4>
+                    
+                    <div class="proof-tabs">
+                        <button class="proof-tab active" onclick="showProof('document')">📄 Document</button>
+                        <button class="proof-tab" onclick="showProof('chat')">💬 Chat Log</button>
+                        <button class="proof-tab" onclick="showProof('location')">📍 Location</button>
+                        <button class="proof-tab" onclick="showProof('email')">📧 Email</button>
+                    </div>
+                    
+                    <div class="proof-content" id="proofContent"></div>
+                    
+                    <div class="action-buttons">
+                        <button class="action-btn primary-btn" onclick="downloadProof()">📥 Download Proof</button>
+                        <button class="action-btn secondary-btn" onclick="copyToClipboard()">📋 Copy Text</button>
+                        <button class="action-btn secondary-btn" onclick="refineExcuse()">✨ Refine Excuse</button>
+                    </div>
+                </div>
+                
+                <div class="emergency-section" id="emergencySection" style="display: none;">
+                    <div class="emergency-title">
+                        🚨 Emergency Actions
+                    </div>
+                    <div class="action-buttons">
+                        <button class="action-btn" style="background: #e53e3e; color: white;" onclick="triggerEmergencyCall()">
+                            📞 Trigger Emergency Call
+                        </button>
+                        <button class="action-btn" style="background: #d69e2e; color: white;" onclick="sendEmergencyMessage()">
+                            💬 Send Emergency Message
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentExcuse = '';
+        let currentProofType = 'document';
+        let typingTimer;
+        let isGenerating = false;
+        
+        const situationSuggestions = {
+            work: [
+                'Missing important client meeting',
+                'Unable to attend team standup',
+                'Late for project deadline',
+                'Can\'t make it to office today',
+                'Missing quarterly review',
+                'Unable to join video conference',
+                'Late for presentation',
+                'Can\'t attend training session'
+            ],
+            school: [
+                'Missing final exam',
+                'Late for class presentation',
+                'Unable to submit assignment',
+                'Can\'t attend lecture',
+                'Missing group project meeting',
+                'Late for lab session',
+                'Unable to take quiz',
+                'Can\'t attend field trip'
+            ],
+            social: [
+                'Can\'t attend birthday party',
+                'Missing wedding ceremony',
+                'Unable to join dinner plans',
+                'Can\'t make it to concert',
+                'Missing game night',
+                'Unable to attend reunion',
+                'Can\'t join weekend trip',
+                'Missing holiday gathering'
+            ],
+            family: [
+                'Can\'t attend family dinner',
+                'Missing child\'s recital',
+                'Unable to visit relatives',
+                'Can\'t help with moving',
+                'Missing anniversary celebration',
+                'Unable to attend graduation',
+                'Can\'t join family vacation',
+                'Missing funeral service'
+            ],
+            medical: [
+                'Missing doctor appointment',
+                'Unable to attend therapy session',
+                'Can\'t make it to surgery',
+                'Missing dental checkup',
+                'Unable to get vaccination',
+                'Can\'t attend medical test',
+                'Missing specialist consultation',
+                'Unable to pick up prescription'
+            ],
+            travel: [
+                'Flight delayed/cancelled',
+                'Car broke down on highway',
+                'Train service disrupted',
+                'Traffic accident blocking route',
+                'Weather preventing travel',
+                'Lost/stolen travel documents',
+                'Missed connecting flight',
+                'Public transport strike'
+            ],
+            personal: [
+                'Home emergency (flooding/fire)',
+                'Pet medical emergency',
+                'Childcare fell through',
+                'Elder care emergency',
+                'Home security issue',
+                'Utility emergency',
+                'Legal matter urgent',
+                'Financial emergency'
+            ],
+            tech: [
+                'Internet/WiFi completely down',
+                'Computer crashed with important files',
+                'Phone/communication device broken',
+                'Power outage in area',
+                'Software/system malfunction',
+                'Data backup failure',
+                'Security breach concern',
+                'Equipment failure'
+            ]
+        };
+        
+        const excuseTemplates = {
+            work: {
+                professional: [
+                    "I sincerely apologize for {situation}. Due to an unexpected {reason}, I was unable to {action}. I understand the importance of {context} and will ensure this doesn't happen again.",
+                    "I regret to inform you that I cannot {action} due to {reason}. I take full responsibility and am working to resolve this matter immediately.",
+                    "Unfortunately, I'm experiencing {reason} which prevents me from {action}. I've already begun implementing measures to prevent future occurrences."
+                ],
+                casual: [
+                    "Hey, really sorry about {situation}. Had a {reason} come up and couldn't make it. My bad!",
+                    "Sorry for {situation} - {reason} happened and threw off my whole day. Won't happen again!",
+                    "Ugh, {reason} struck at the worst time. Sorry for {situation}!"
+                ]
+            },
+            school: {
+                professional: [
+                    "Dear Professor, I apologize for {situation}. Due to {reason}, I was unable to {action}. I understand the academic implications and request guidance on how to proceed.",
+                    "I regret missing {context} due to {reason}. I take my academic responsibilities seriously and would appreciate the opportunity to make up for this absence."
+                ],
+                casual: [
+                    "Hi, sorry for missing {context}. Had a {reason} situation that I couldn't avoid. Can I get the notes?",
+                    "Sorry about {situation} - {reason} happened and I couldn't make it to class."
+                ]
+            },
+            social: {
+                apologetic: [
+                    "I'm so sorry for {situation}. Something unexpected came up - {reason}. I was really looking forward to {context} and feel terrible about missing it.",
+                    "I hate to do this, but I can't make it to {context} because of {reason}. I know how important this is and I'm really disappointed to miss it."
+                ],
+                casual: [
+                    "Hey! So sorry but I can't make it to {context}. {reason} just happened and I'm stuck dealing with it.",
+                    "Ugh, {reason} just came up and I can't make it tonight. Rain check?"
+                ]
+            },
+            family: {
+                emotional: [
+                    "I'm really sorry, but I have a family emergency - {reason}. I need to {action} and won't be able to {context}. I hope you understand.",
+                    "Family situation just came up - {reason}. I have to handle this right away. Sorry for the short notice."
+                ]
+            },
+            medical: {
+                professional: [
+                    "I need to inform you that I cannot {action} due to a medical situation - {reason}. I will provide documentation as needed and keep you updated on my status.",
+                    "Due to health concerns ({reason}), I must {action}. I apologize for any inconvenience and will follow up with appropriate documentation."
+                ]
+            },
+            travel: {
+                urgent: [
+                    "I'm currently experiencing {reason} which has significantly delayed my travel. I cannot make it to {context} as planned and sincerely apologize for the inconvenience.",
+                    "Travel emergency - {reason}. Stuck and unable to {action}. Will update you as soon as I have more information."
+                ]
+            }
+        };
+        
+        const reasons = {
+            work: ['system outage', 'family emergency', 'medical appointment', 'car breakdown', 'power outage', 'internet connectivity issues'],
+            school: ['family emergency', 'medical issue', 'transportation problem', 'technical difficulties', 'personal emergency'],
+            social: ['work emergency', 'family obligation', 'feeling unwell', 'car trouble', 'prior commitment conflict'],
+            family: ['work crisis', 'health issue', 'transportation emergency', 'urgent personal matter'],
+            medical: ['severe migraine', 'food poisoning', 'flu symptoms', 'medical emergency', 'doctor\'s appointment'],
+            travel: ['flight cancellation', 'severe weather', 'car breakdown', 'traffic accident', 'public transport strike'],
+            personal: ['home emergency', 'pet emergency', 'childcare issue', 'elder care crisis', 'security concern'],
+            tech: ['internet outage', 'system crash', 'data corruption', 'hardware failure', 'software malfunction']
+        };
+        
+        // Utility Functions
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = `notification ${type} show`;
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+        
+        function showLoading(show = true) {
+            const overlay = document.getElementById('loadingOverlay');
+            if (show) {
+                overlay.classList.add('active');
+            } else {
+                overlay.classList.remove('active');
+            }
+        }
+        
+        function updateCharCount(input, counterId) {
+            const counter = document.getElementById(counterId);
+            if (counter) {
+                counter.textContent = input.value.length;
+            }
+        }
+        
+        function updateUrgencyDisplay(value) {
+            const display = document.getElementById('urgencyValue');
+            const urgencyEmojis = ['😴', '😌', '🙂', '😐', '😟', '😰', '😨', '🚨', '🔥', '💥'];
+            display.innerHTML = `(${value}) ${urgencyEmojis[value - 1] || '🚨'}`;
+            updateCredibilityScore();
+            updatePreview();
+        }
+        
+        function updateSituationSuggestions() {
+            const context = document.getElementById('context').value;
+            const situationInput = document.getElementById('situation');
+            const suggestions = situationSuggestions[context] || [];
+            
+            // Update placeholder
+            if (suggestions.length > 0) {
+                situationInput.placeholder = `e.g., ${suggestions[0]}`;
+            }
+            
+            // Update credibility and preview
+            updateCredibilityScore();
+            updatePreview();
+        }
+        
+        function showSuggestions() {
+            const input = document.getElementById('situation');
+            const suggestionsDiv = document.getElementById('suggestions');
+            const context = document.getElementById('context').value;
+            const inputValue = input.value.toLowerCase().trim();
+            
+            if (inputValue.length < 1) {
+                suggestionsDiv.style.display = 'none';
+                return;
+            }
+            
+            const suggestions = situationSuggestions[context] || [];
+            let filteredSuggestions;
+            
+            if (inputValue.length < 3) {
+                // Show all suggestions for short input
+                filteredSuggestions = suggestions.slice(0, 6);
+            } else {
+                // Filter based on input
+                filteredSuggestions = suggestions.filter(s => 
+                    s.toLowerCase().includes(inputValue) ||
+                    inputValue.split(' ').some(word => 
+                        word.length > 2 && s.toLowerCase().includes(word)
+                    )
+                );
+            }
+            
+            if (filteredSuggestions.length === 0) {
+                // Show some default suggestions if no matches
+                filteredSuggestions = suggestions.slice(0, 3);
+            }
+            
+            suggestionsDiv.innerHTML = filteredSuggestions
+                .slice(0, 6)
+                .map(suggestion => 
+                    `<div class="suggestion-item" onclick="selectSuggestion(\`${suggestion.replace(/`/g, '\\`')}\`)">${suggestion}</div>`
+                ).join('');
+            
+            suggestionsDiv.style.display = 'block';
+            
+            // Update credibility and preview
+            updateCredibilityScore();
+            updatePreview();
+        }
+        
+        function selectSuggestion(suggestion) {
+            document.getElementById('situation').value = suggestion;
+            document.getElementById('suggestions').style.display = 'none';
+            updateCredibilityScore();
+            updatePreview();
+        }
+        
+        function updateCredibilityScore() {
+            const context = document.getElementById('context').value;
+            const situation = document.getElementById('situation').value;
+            const urgency = parseInt(document.getElementById('urgency').value);
+            const tone = document.getElementById('tone').value;
+            const details = document.getElementById('details').value;
+            
+            let score = 0;
+            let tips = [];
+            
+            // Context scoring
+            if (context) {
+                score += 15;
+            } else {
+                tips.push('Select a context');
+            }
+            
+            // Situation scoring
+            if (situation.length > 30) {
+                score += 25;
+            } else if (situation.length > 10) {
+                score += 15;
+                tips.push('Add more situation details');
+            } else if (situation.length > 0) {
+                score += 5;
+                tips.push('Describe your situation more specifically');
+            } else {
+                tips.push('Enter your specific situation');
+            }
+            
+            // Urgency scoring - balanced approach
+            if (urgency >= 8) {
+                score += 20;
+            } else if (urgency >= 6) {
+                score += 15;
+            } else if (urgency >= 4) {
+                score += 12;
+            } else {
+                score += 8;
+                tips.push('Consider increasing urgency if appropriate');
+            }
+            
+            // Tone scoring
+            if (tone === 'professional' || tone === 'apologetic') {
+                score += 15;
+            } else if (tone === 'emotional') {
+                score += 12;
+            } else {
+                score += 10;
+            }
+            
+            // Details scoring
+            if (details.length > 50) {
+                score += 20;
+            } else if (details.length > 20) {
+                score += 15;
+                tips.push('Add more specific details');
+            } else if (details.length > 0) {
+                score += 8;
+                tips.push('Expand on additional details');
+            } else {
+                tips.push('Add supporting details for better credibility');
+            }
+            
+            // Bonus for completeness
+            if (context && situation.length > 20 && details.length > 30) {
+                score += 10;
+            }
+            
+            // Realistic cap
+            score = Math.min(score, 95);
+            
+            // Update UI
+            document.getElementById('credibilityScore').textContent = score + '%';
+            document.getElementById('credibilityFill').style.width = score + '%';
+            
+            // Update tip
+            const tipElement = document.getElementById('credibilityTip');
+            if (tips.length > 0) {
+                tipElement.textContent = tips[0];
+            } else if (score >= 80) {
+                tipElement.textContent = 'Excellent! Your excuse looks very believable';
+            } else if (score >= 60) {
+                tipElement.textContent = 'Good credibility score - consider adding more details';
+            } else {
+                tipElement.textContent = 'Add more details to increase believability';
+            }
+        }
+        
+        function updatePreview() {
+            clearTimeout(typingTimer);
+            typingTimer = setTimeout(() => {
+                const context = document.getElementById('context').value;
+                const situation = document.getElementById('situation').value;
+                const urgency = parseInt(document.getElementById('urgency').value);
+                const tone = document.getElementById('tone').value;
+                
+                if (!situation) {
+                    document.getElementById('previewArea').innerHTML = '📝 Your excuse will appear here as you type...';
+                    return;
+                }
+                
+                // Generate preview
+                const previewText = generatePreviewExcuse(context, situation, urgency, tone);
+                
+                // Typing effect
+                typeText('previewArea', previewText);
+            }, 500);
+        }
+        
+        function generatePreviewExcuse(context, situation, urgency, tone) {
+            const quickTemplates = {
+                work: `I apologize for ${situation.toLowerCase()}. Due to an unexpected situation, I won't be able to proceed as planned.`,
+                school: `I'm sorry for ${situation.toLowerCase()}. An urgent matter has come up that requires my immediate attention.`,
+                social: `I hate to do this, but I can't make it due to ${situation.toLowerCase()}. Something unexpected came up.`,
+                family: `I'm really sorry, but I have to handle ${situation.toLowerCase()}. It's a family emergency.`,
+                medical: `I need to inform you about ${situation.toLowerCase()}. I have a medical situation that requires attention.`,
+                travel: `I'm experiencing ${situation.toLowerCase()}. My travel plans have been disrupted.`,
+                personal: `I'm dealing with ${situation.toLowerCase()}. It's a personal emergency that needs immediate attention.`,
+                tech: `I'm having ${situation.toLowerCase()}. Technical issues are preventing me from proceeding.`
+            };
+            
+            return quickTemplates[context] || quickTemplates['work'];
+        }
+        
+        function typeText(elementId, text) {
+            const element = document.getElementById(elementId);
+            element.innerHTML = '';
+            let i = 0;
+            
+            function type() {
+                if (i < text.length) {
+                    element.innerHTML += text.charAt(i);
+                    i++;
+                    setTimeout(type, 30);
+                } else {
+                    element.style.borderRight = 'none';
+                }
+            }
+            
+            element.style.borderRight = '2px solid #4facfe';
+            type();
+        }
+        
+        function generateExcuse() {
+            if (isGenerating) return;
+            
+            const context = document.getElementById('context').value;
+            const situation = document.getElementById('situation').value;
+            const urgency = parseInt(document.getElementById('urgency').value);
+            const tone = document.getElementById('tone').value;
+            const details = document.getElementById('details').value;
+            
+            // Validation
+            if (!situation.trim()) {
+                showNotification('Please enter a specific situation first!', 'error');
+                document.getElementById('situation').focus();
+                return;
+            }
+            
+            if (situation.length < 5) {
+                showNotification('Please provide more details about your situation', 'error');
+                document.getElementById('situation').focus();
+                return;
+            }
+            
+            isGenerating = true;
+            const button = document.getElementById('generateButton');
+            button.disabled = true;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating...';
+            
+            showLoading(true);
+            
+            setTimeout(() => {
+                try {
+                    // Select appropriate template
+                    const templates = excuseTemplates[context]?.[tone] || 
+                                    excuseTemplates[context]?.['professional'] || 
+                                    excuseTemplates['work']['professional'];
+                    const template = templates[Math.floor(Math.random() * templates.length)];
+                    
+                    // Select appropriate reason
+                    const contextReasons = reasons[context] || reasons['work'];
+                    const reason = contextReasons[Math.floor(Math.random() * contextReasons.length)];
+                    
+                    // Generate excuse
+                    currentExcuse = template
+                        .replace(/\{situation\}/g, situation)
+                        .replace(/\{reason\}/g, reason)
+                        .replace(/\{action\}/g, getActionFromSituation(situation))
+                        .replace(/\{context\}/g, getContextDescription(context));
+                    
+                    // Add urgency-based modifications
+                    if (urgency >= 8) {
+                        currentExcuse = "🚨 URGENT: " + currentExcuse;
+                    } else if (urgency >= 6) {
+                        currentExcuse = "⚠️ IMPORTANT: " + currentExcuse;
+                    }
+                    
+                    // Add details if provided
+                    if (details.trim()) {
+                        currentExcuse += ` Additional context: ${details.trim()}`;
+                    }
+                    
+                    // Add professional closing based on context
+                    if (context === 'work' && tone === 'professional') {
+                        currentExcuse += ' I will keep you updated on the situation.';
+                    }
+                    
+                    showLoading(false);
+                    
+                    // Display excuse with typing animation
+                    document.getElementById('excuseOutput').style.display = 'block';
+                    document.getElementById('proofSection').style.display = 'block';
+                    
+                    // Show typing indicator first
+                    document.getElementById('excuseText').innerHTML = '<span class="typing-indicator"></span> AI is crafting your excuse...';
+                    
+                    // Simulate processing time
+                    setTimeout(() => {
+                        typeText('excuseText', currentExcuse);
+                        showNotification('Excuse generated successfully!');
+                    }, 800);
+                    
+                    // Show emergency section for high urgency
+                    if (urgency >= 9) {
+                        document.getElementById('emergencySection').style.display = 'block';
+                    } else {
+                        document.getElementById('emergencySection').style.display = 'none';
+                    }
+                    
+                    // Generate initial proof
+                    setTimeout(() => {
+                        generateProof('document');
+                    }, 1000);
+                    
+                } catch (error) {
+                    showLoading(false);
+                    showNotification('Error generating excuse. Please try again.', 'error');
+                    console.error('Generation error:', error);
+                } finally {
+                    isGenerating = false;
+                    button.disabled = false;
+                    button.innerHTML = '<i class="fas fa-magic"></i> Generate Intelligent Excuse';
+                }
+            }, 1200);
+        }
+        
+        function getActionFromSituation(situation) {
+            if (situation.includes('meeting')) return 'attend the meeting';
+            if (situation.includes('class')) return 'attend class';
+            if (situation.includes('party') || situation.includes('event')) return 'attend the event';
+            if (situation.includes('work')) return 'complete the work';
+            return 'fulfill this obligation';
+        }
+        
+        function getContextDescription(context) {
+            const descriptions = {
+                work: 'this professional commitment',
+                school: 'this academic requirement',
+                social: 'this social gathering',
+                family: 'this family matter',
+                medical: 'this health-related appointment',
+                travel: 'this travel arrangement'
+            };
+            return descriptions[context] || 'this commitment';
+        }
+        
+        function showProof(type) {
+            // Update active tab
+            document.querySelectorAll('.proof-tab').forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            currentProofType = type;
+            generateProof(type);
+        }
+        
+        function generateProof(type) {
+            const proofContent = document.getElementById('proofContent');
+            const context = document.getElementById('context').value;
+            
+            switch(type) {
+                case 'document':
+                    proofContent.innerHTML = generateDocument(context);
+                    break;
+                case 'chat':
+                    proofContent.innerHTML = generateChatLog(context);
+                    break;
+                case 'location':
+                    proofContent.innerHTML = generateLocationLog(context);
+                    break;
+                case 'email':
+                    proofContent.innerHTML = generateEmail(context);
+                    break;
+            }
+        }
+        
+        function generateDocument(context) {
+            const docs = {
+                work: `<div style="font-family: Arial; padding: 10px; border: 1px solid #ccc;">
+                    <h4>SYSTEM MAINTENANCE NOTICE</h4>
+                    <p><strong>Date:</strong> ${new Date().toLocaleDateString()}</p>
+                    <p><strong>Time:</strong> ${new Date().toLocaleTimeString()}</p>
+                    <p><strong>Affected Systems:</strong> Primary Database, Email Server</p>
+                    <p><strong>Expected Duration:</strong> 2-4 hours</p>
+                    <p>All employees are advised that system access will be limited during this maintenance window.</p>
+                </div>`,
+                medical: `<div style="font-family: Arial; padding: 10px; border: 1px solid #ccc;">
+                    <h4>MEDICAL APPOINTMENT CONFIRMATION</h4>
+                    <p><strong>Patient:</strong> [Your Name]</p>
+                    <p><strong>Date:</strong> ${new Date().toLocaleDateString()}</p>
+                    <p><strong>Time:</strong> ${new Date().toLocaleTimeString()}</p>
+                    <p><strong>Provider:</strong> Dr. Smith, General Practice</p>
+                    <p><strong>Appointment Type:</strong> Urgent Care Visit</p>
+                </div>`,
+                travel: `<div style="font-family: Arial; padding: 10px; border: 1px solid #ccc;">
+                    <h4>FLIGHT CANCELLATION NOTICE</h4>
+                    <p><strong>Flight:</strong> AA1234</p>
+                    <p><strong>Date:</strong> ${new Date().toLocaleDateString()}</p>
+                    <p><strong>Reason:</strong> Severe Weather Conditions</p>
+                    <p><strong>Status:</strong> CANCELLED</p>
+                    <p>Passengers are advised to contact customer service for rebooking options.</p>
+                </div>`
+            };
+            return docs[context] || docs['work'];
+        }
+        
+        function generateChatLog(context) {
+            return `<div style="background: #f5f5f5; padding: 15px; border-radius: 8px; font-family: monospace;">
+                <div style="margin-bottom: 10px;"><strong>Mom</strong> - ${new Date().toLocaleTimeString()}</div>
+                <div style="background: white; padding: 8px; border-radius: 5px; margin-bottom: 8px;">
+                    Emergency at home! Need you here ASAP. Dad had an accident.
+                </div>
+                <div style="margin-bottom: 10px;"><strong>You</strong> - ${new Date().toLocaleTimeString()}</div>
+                <div style="background: #007bff; color: white; padding: 8px; border-radius: 5px; margin-bottom: 8px;">
+                    OMG! On my way right now. Is he okay?
+                </div>
+                <div style="margin-bottom: 10px;"><strong>Mom</strong> - ${new Date().toLocaleTimeString()}</div>
+                <div style="background: white; padding: 8px; border-radius: 5px;">
+                    He's conscious but we're heading to the hospital. Please hurry.
+                </div>
+            </div>`;
+        }
+        
+        function generateLocationLog(context) {
+            return `<div style="background: #f0f8ff; padding: 15px; border-radius: 8px;">
+                <h4>📍 Location History</h4>
+                <div style="margin: 10px 0; padding: 8px; background: white; border-radius: 5px;">
+                    <strong>${new Date().toLocaleTimeString()}</strong> - Current Location: St. Mary's Hospital<br>
+                    <small>123 Medical Center Dr, City, State</small>
+                </div>
+                <div style="margin: 10px 0; padding: 8px; background: white; border-radius: 5px;">
+                    <strong>${new Date(Date.now() - 3600000).toLocaleTimeString()}</strong> - Previous Location: Home<br>
+                    <small>456 Residential St, City, State</small>
+                </div>
+                <div style="margin: 10px 0; padding: 8px; background: white; border-radius: 5px;">
+                    <strong>Travel Time:</strong> 45 minutes (due to traffic)<br>
+                    <strong>Distance:</strong> 12.3 miles
+                </div>
+            </div>`;
+        }
+        
+        function generateEmail(context) {
+            return `<div style="background: white; border: 1px solid #ddd; border-radius: 8px; padding: 15px;">
+                <div style="border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 15px;">
+                    <strong>From:</strong> noreply@hospital.com<br>
+                    <strong>To:</strong> your.email@example.com<br>
+                    <strong>Subject:</strong> Urgent: Emergency Department Visit Required<br>
+                    <strong>Date:</strong> ${new Date().toLocaleString()}
+                </div>
+                <div>
+                    <p>Dear Patient,</p>
+                    <p>This is an automated notification that you have been scheduled for an urgent medical consultation at our Emergency Department.</p>
+                    <p><strong>Appointment Details:</strong></p>
+                    <ul>
+                        <li>Date: ${new Date().toLocaleDateString()}</li>
+                        <li>Time: ${new Date().toLocaleTimeString()}</li>
+                        <li>Department: Emergency Care</li>
+                        <li>Priority: High</li>
+                    </ul>
+                    <p>Please arrive 15 minutes early and bring valid identification.</p>
+                    <p>Best regards,<br>St. Mary's Hospital</p>
+                </div>
+            </div>`;
+        }
+        
+        function playExcuse() {
+            // Simulate text-to-speech
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(currentExcuse);
+                const voice = document.getElementById('voiceSelect').value;
+                
+                // Configure voice based on selection
+                const voices = speechSynthesis.getVoices();
+                if (voice === 'female') {
+                    utterance.voice = voices.find(v => v.name.includes('Female')) || voices[1];
+                } else if (voice === 'professional') {
+                    utterance.rate = 0.9;
+                    utterance.pitch = 0.8;
+                }
+                
+                speechSynthesis.speak(utterance);
+            } else {
+                alert('🔊 Audio playback: "' + currentExcuse + '"');
+            }
+        }
+        
+        function downloadProof() {
+            const proofContent = document.getElementById('proofContent').innerHTML;
+            const blob = new Blob([proofContent], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `proof_${currentProofType}_${Date.now()}.html`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+        
+        function copyToClipboard() {
+            navigator.clipboard.writeText(currentExcuse).then(() => {
+                alert('✅ Excuse copied to clipboard!');
+            });
+        }
+        
+        function refineExcuse() {
+            // Add refinement options
+            const refinements = [
+                'Make it more apologetic',
+                'Add more urgency',
+                'Make it more professional',
+                'Add emotional appeal',
+                'Include specific timeline'
+            ];
+            
+            const choice = prompt('Choose refinement:\n' + refinements.map((r, i) => `${i+1}. ${r}`).join('\n'));
+            
+            if (choice && choice >= 1 && choice <= 5) {
+                const refinement = refinements[choice - 1];
+                
+                // Apply refinement logic
+                switch(refinement) {
+                    case 'Make it more apologetic':
+                        currentExcuse = 'I deeply apologize and take full responsibility. ' + currentExcuse;
+                        break;
+                    case 'Add more urgency':
+                        currentExcuse = 'URGENT - ' + currentExcuse + ' This requires immediate attention.';
+                        break;
+                    case 'Make it more professional':
+                        currentExcuse = currentExcuse.replace(/I'm/g, 'I am').replace(/can't/g, 'cannot').replace(/won't/g, 'will not');
+                        break;
+                    case 'Add emotional appeal':
+                        currentExcuse += ' I understand this may cause inconvenience and I genuinely regret the situation.';
+                        break;
+                    case 'Include specific timeline':
+                        currentExcuse += ` I expect to resolve this by ${new Date(Date.now() + 86400000).toLocaleDateString()}.`;
+                        break;
+                }
+                
+                document.getElementById('excuseText').textContent = currentExcuse;
+            }
+        }
+        
+        function triggerEmergencyCall() {
+            const confirmation = confirm('⚠️ This will simulate an emergency call scenario. Continue?');
+            if (confirmation) {
+                alert('📞 Emergency call triggered!\n\nSimulated incoming call from: "Emergency Contact"\nDuration: 2 minutes\nStatus: Call ended - Emergency confirmed');
+                
+                // Add call log to proof
+                const callLog = `<div style="background: #fff5f5; padding: 15px; border-radius: 8px; border-left: 4px solid #e53e3e;">
+                    <h4>📞 Emergency Call Log</h4>
+                    <p><strong>Time:</strong> ${new Date().toLocaleString()}</p>
+                    <p><strong>From:</strong> Emergency Contact</p>
+                    <p><strong>Duration:</strong> 2:34</p>
+                    <p><strong>Type:</strong> Incoming Emergency</p>
+                    <p><strong>Status:</strong> Urgent response required</p>
+                </div>`;
+                
+                document.getElementById('proofContent').innerHTML = callLog;
+            }
+        }
+        
+        function sendEmergencyMessage() {
+            const confirmation = confirm('⚠️ This will simulate sending emergency messages. Continue?');
+            if (confirmation) {
+                alert('💬 Emergency messages sent!\n\n✅ Message to supervisor\n✅ Message to family\n✅ Auto-reply activated');
+                
+                // Update proof with message log
+                const messageLog = `<div style="background: #fff8e1; padding: 15px; border-radius: 8px; border-left: 4px solid #ff9800;">
+                    <h4>💬 Emergency Message Log</h4>
+                    <div style="margin: 10px 0; padding: 10px; background: white; border-radius: 5px;">
+                        <strong>To:</strong> Supervisor<br>
+                        <strong>Time:</strong> ${new Date().toLocaleString()}<br>
+                        <strong>Message:</strong> "Emergency situation - cannot make it to work today. Will update ASAP."<br>
+                        <strong>Status:</strong> ✅ Delivered
+                    </div>
+                    <div style="margin: 10px 0; padding: 10px; background: white; border-radius: 5px;">
+                        <strong>Auto-Reply:</strong> Activated<br>
+                        <strong>Message:</strong> "Currently dealing with emergency. Will respond when possible."<br>
+                        <strong>Duration:</strong> 24 hours
+                    </div>
+                </div>`;
+                
+                document.getElementById('proofContent').innerHTML = messageLog;
+            }
+        }
+        
+        // Start Application Function
+        function startApplication() {
+            const welcomePopup = document.getElementById('welcomePopup');
+            const mainContainer = document.getElementById('mainContainer');
+            
+            // Add exit animation to popup
+            welcomePopup.classList.add('exit');
+            
+            // After animation completes, hide popup and show main app
+            setTimeout(() => {
+                welcomePopup.style.display = 'none';
+                mainContainer.style.display = 'block';
+                mainContainer.classList.add('enter');
+                
+                // Initialize the main application
+                initializeMainApp();
+                
+                // Show welcome notification
+                setTimeout(() => {
+                    showNotification('Welcome to the Intelligent Excuse Generator! 🎉');
+                }, 500);
+            }, 500);
+        }
+        
+        // Initialize main application
+        function initializeMainApp() {
+            if ('speechSynthesis' in window) {
+                speechSynthesis.getVoices();
+            }
+            
+            // Add event listeners for real-time updates
+            document.getElementById('urgency').addEventListener('input', updateCredibilityScore);
+            document.getElementById('tone').addEventListener('change', updateCredibilityScore);
+            document.getElementById('details').addEventListener('input', () => {
+                updateCredibilityScore();
+                updatePreview();
+            });
+            
+            // Hide suggestions when clicking outside
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.form-group')) {
+                    document.getElementById('suggestions').style.display = 'none';
+                }
+            });
+            
+            // Initialize credibility score
+            updateCredibilityScore();
+        }
+
+        // Initialize voice options when page loads
+        window.addEventListener('load', () => {
+            // Don't initialize main app immediately - wait for user to click start
+            console.log('Intelligent Excuse Generator loaded - waiting for user to start...');
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'96afbb15f6631c55',t:'MTc1NDQ5NTg1NS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
